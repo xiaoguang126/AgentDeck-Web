@@ -1,0 +1,28 @@
+# Caddy reverse proxy for agentdeck-web.
+#
+# 1. Replace agentdeck.example.com with your domain.
+# 2. Generate the password hash: caddy hash-password --plaintext 'your-password'
+# 3. Paste it below.
+#
+# If you only use this on an internal network, listen on the internal address
+# instead and skip the domain, but keep the auth block: the API can start agents
+# and write to your repositories.
+
+agentdeck.example.com {
+	basic_auth {
+		admin $2a$14$REPLACE_WITH_HASH
+	}
+
+	# AgentDeck web app.
+	handle {
+		reverse_proxy 127.0.0.1:8787
+	}
+}
+
+# Optional: OpenCode web UI on its own host.
+opencode.example.com {
+	basic_auth {
+		admin $2a$14$REPLACE_WITH_HASH
+	}
+	reverse_proxy 127.0.0.1:4096
+}

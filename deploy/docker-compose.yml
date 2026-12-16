@@ -1,0 +1,35 @@
+services:
+  agentdeck-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    # Only the reverse proxy reaches this port; do not publish it to the host.
+    expose:
+      - "8787"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8787"
+      AGENTDECK_WEB_STATIC: /app/frontend/dist
+    volumes:
+      # Config, engine databases, workspaces and agent CLI credentials.
+      - agentdeck-config:/root/.config/agentdeck-web
+      - agentdeck-home:/root
+      - workspaces:/root/AgentDeck/workspaces
+    restart: unless-stopped
+
+  # Optional: OpenCode's web UI, used by the "OpenCode" buttons.
+  opencode:
+    image: ghcr.io/sst/opencode:latest
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+    expose:
+      - "4096"
+    volumes:
+      - opencode-data:/root/.local/share/opencode
+      - workspaces:/root/AgentDeck/workspaces
+    restart: unless-stopped
+
+volumes:
+  agentdeck-config:
+  agentdeck-home:
+  workspaces:
+  opencode-data:
