@@ -3,7 +3,6 @@ import type { AppConfig, Project, WorkflowSettings } from "../types";
 import { api } from "../api";
 import { BellIcon, CloseIcon, CopyIcon } from "./Icons";
 import { ModelSelect } from "./ModelSelect";
-import { BRAND } from "../branding";
 
 type Props = {
   config: AppConfig;
@@ -259,7 +258,7 @@ export function Settings({
           <div className="field-group">
             <div className="field-group-title">运行</div>
             <div className="field-group-desc">
-              引擎可执行文件、开机自启和本地通知服务。桌面版会用它来启动和停止项目。
+              引擎可执行文件、通知转发端口和模型设置。服务端会用它来启动和停止项目。
             </div>
 
             <div className="field">
@@ -290,8 +289,7 @@ export function Settings({
                 </button>
               </div>
               <div className="field-hint">
-                留空时使用 App 内置的引擎；填写后会优先使用指定路径，找不到时再依次在
-                ~/.local/bin、/opt/homebrew/bin 等常见位置查找。
+                留空时依次在 ~/.local/bin、/opt/homebrew/bin、~/AgentDeck/agentdeck 等位置查找；填写后优先使用指定路径。
               </div>
             </div>
 
@@ -306,30 +304,6 @@ export function Settings({
                 <div className="field-hint">本地 webhook 监听端口，默认 7679。</div>
               </div>
             </div>
-
-            <label className="toggle-row">
-              <input
-                type="checkbox"
-                checked={draft.notify_os}
-                onChange={(e) => setDraft({ ...draft, notify_os: e.target.checked })}
-              />
-              <span className="toggle-text">
-                <div className="toggle-title">macOS 系统通知</div>
-                <div className="toggle-desc">任务完成、失败或需要人工时弹系统通知。</div>
-              </span>
-            </label>
-
-            <label className="toggle-row">
-              <input
-                type="checkbox"
-                checked={draft.autostart}
-                onChange={(e) => setDraft({ ...draft, autostart: e.target.checked })}
-              />
-              <span className="toggle-text">
-                <div className="toggle-title">登录时自动启动</div>
-                <div className="toggle-desc">开机后自动打开 {BRAND.name}。</div>
-              </span>
-            </label>
           </div>
 
           <div className="field-group">
@@ -442,7 +416,7 @@ export function Settings({
             <div className="field-group-title">接入到 WORKFLOW.md</div>
             <div className="field-group-desc">
               把下面这段加到 {selectedProject ? selectedProject.name : "项目"} 的 WORKFLOW.md 末尾（和 tracker、agent
-              同级）。引擎会用它把事件推给桌面版，再由桌面版转成钉钉消息。
+              同级）。引擎会用它把事件推给服务端，再由服务端转成钉钉消息。
             </div>
             <div className="row" style={{ marginBottom: 10 }}>
               <span className={`pill ${relay?.running ? "ok" : "err"}`}>
@@ -465,7 +439,7 @@ export function Settings({
           <div className="field-group">
             <div className="field-group-title">项目</div>
             <div className="field-group-desc">
-              修改端口后，如果项目正在运行，保存时会自动重启。移除项目只会删除桌面版的记录，不会动 WORKFLOW.md。
+              修改端口后，如果项目正在运行，保存时会自动重启。移除项目只会删除服务端的记录，不会动 WORKFLOW.md。
             </div>
             {draft.projects.length === 0 && <div className="field-hint">还没有项目。</div>}
             {draft.projects.map((project) => (
@@ -677,7 +651,7 @@ export function Settings({
                     onChange={(e) => updateProject(project.id, { auto_start: e.target.checked })}
                     style={{ accentColor: "var(--accent)" }}
                   />
-                  <span className="field-hint">打开桌面版时自动启动这个项目</span>
+                  <span className="field-hint">服务端启动时自动启动这个项目</span>
                 </label>
               </div>
             ))}

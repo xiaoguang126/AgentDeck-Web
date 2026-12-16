@@ -96,11 +96,7 @@ export const api = {
     return Promise.resolve();
   },
   testDingTalk: () => request<string>("/dingtalk/test", { method: "POST" }),
-  relayInfo: async () => {
-    const cfg = await request<AppConfig>("/config");
-    return { port: cfg.relay_port, running: false };
-  },
-  setAutostart: () => Promise.resolve(),
+  relayInfo: () => request<{ port: number; running: boolean }>("/relay"),
   draftIssue: (projectId: string, text: string, kind: string) =>
     request<IssueDraft>(`/projects/${projectId}/issues/draft`, json({ text, kind })),
   createIssue: (

@@ -96,7 +96,7 @@ pub struct AppConfig {
 }
 
 fn default_opencode_url() -> String {
-    "http://127.0.0.1:4096".to_string()
+    "http://127.0.0.1:49374".to_string()
 }
 
 impl Default for AppConfig {

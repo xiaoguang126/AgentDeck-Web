@@ -2,6 +2,7 @@ use crate::config::AppConfig;
 use crate::supervisor::{LogLine, ProcEntry};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use tokio::sync::{broadcast, RwLock};
 
@@ -14,6 +15,7 @@ pub struct AppState {
     pub logs: Arc<Mutex<HashMap<String, VecDeque<LogLine>>>>,
     pub client: reqwest::Client,
     pub events: broadcast::Sender<Value>,
+    pub relay_running: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -29,6 +31,7 @@ impl AppState {
             logs: Arc::new(Mutex::new(HashMap::new())),
             client,
             events,
+            relay_running: Arc::new(AtomicBool::new(false)),
         }
     }
 

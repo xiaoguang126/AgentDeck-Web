@@ -446,7 +446,7 @@ export default function App() {
                   <span>端口 {selectedProject.port}</span>
                   {pid && <span>PID {pid}</span>}
                   {startedAt && <span>已运行 {duration(new Date(startedAt * 1000).toISOString())}</span>}
-                  {selectedAttached && <span>由终端或其他进程启动，桌面版只负责显示</span>}
+                  {selectedAttached && <span>由终端或其他进程启动，服务端只负责显示</span>}
                   {runningCount > 0 && <span>{runningCount} 个项目在运行</span>}
                 </>
               ) : (
@@ -584,7 +584,7 @@ export default function App() {
             <div className="empty-card">
               <h2>把{BRAND.engine}装进一个窗口</h2>
               <p>
-                新建项目只要填 GitHub 仓库和目录，桌面版会生成 WORKFLOW.md、启动{BRAND.engine}、实时显示进度，并在任务完成、失败或需要人工时发钉钉消息。
+                新建项目只要填 GitHub 仓库和目录，服务端会生成 WORKFLOW.md、启动{BRAND.engine}、实时显示进度，并在任务完成、失败或需要人工时发钉钉消息。
               </p>
               <div className="row" style={{ justifyContent: "center", gap: 8 }}>
                 <button className="btn primary" onClick={() => setShowAdd(true)}>
@@ -627,10 +627,10 @@ export default function App() {
             </div>
             <div className="modal-body">
               <div style={{ marginBottom: 8 }}>
-                确定从桌面版移除「{pendingRemove.name}」？
+                确定从服务端移除「{pendingRemove.name}」？
               </div>
               <div className="field-hint">
-                只删除桌面版里的记录，不会删除 WORKFLOW.md、.env、.agentdeck.db 或工作区。
+                只删除服务端里的记录，不会删除 WORKFLOW.md、.env、.agentdeck.db 或工作区。
               </div>
               <div className="row" style={{ justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
                 <button className="btn" onClick={() => setPendingRemove(null)}>

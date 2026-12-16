@@ -1,0 +1,6 @@
+[Unit]
+Description=Refresh AgentDeck GitHub App token
+
+[Service]
+Type=oneshot
+ExecStart=/home/ubuntu/AgentDeck/agentdeck-web/deploy/agentdeck-token-refresh.sh

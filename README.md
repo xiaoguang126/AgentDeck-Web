@@ -46,7 +46,7 @@ cd frontend && npm run dev  # 5173，/api 代理到 8787
 - `projects`：项目列表（WORKFLOW.md 路径、端口、.env、仓库、基础分支）
 - `engine_path`：引擎路径，留空则在常见位置查找
 - `github_token`：新建项目时填的 token
-- `opencode_url`：`opencode serve` 的地址，默认 `http://127.0.0.1:4096`
+- `opencode_url`：`opencode serve` 的地址，默认 `http://127.0.0.1:49374`
 - `dingtalk`：钉钉机器人
 
 环境变量：
@@ -67,9 +67,9 @@ cd frontend && npm run dev  # 5173，/api 代理到 8787
 
 ## 已知限制
 
-- 没有内置登录鉴权，公网访问前必须在反向代理加认证（见 `docs/DEPLOY.md`）
+- 默认没有登录鉴权；设置 `AGENTDECK_WEB_USER` / `AGENTDECK_WEB_PASSWORD` 可启用 Basic Auth，公网访问前必须加认证（或走反代，见 `docs/DEPLOY.md`）
 - 不内嵌引擎看板，会话、日志、花费由本项目界面展示
-- 钉钉目前只有测试推送，引擎 webhook 常驻转发（relay）还没搬过来
+- 钉钉 relay 监听 `relay_port`（默认 7679），需要在设置里启用钉钉推送并配置 webhook
 - OpenCode 按钮打开配置的地址，不拼接具体会话链接
 - 不做系统级通知（macOS 通知只在桌面版）
 

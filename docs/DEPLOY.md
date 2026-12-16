@@ -149,7 +149,7 @@ caddy hash-password --plaintext 'your-password'
 | `projects` | 项目列表（WORKFLOW.md、端口、.env、仓库、基础分支） |
 | `engine_path` | 引擎路径，留空则在常见位置查找 |
 | `github_token` | 新建项目时填的 token |
-| `opencode_url` | `opencode serve` 地址，默认 `http://127.0.0.1:4096` |
+| `opencode_url` | `opencode serve` 地址，默认 `http://127.0.0.1:49374` |
 | `dingtalk` | 钉钉机器人配置 |
 
 环境变量：
@@ -234,7 +234,7 @@ lsof -nP -iTCP:8787 -sTCP:LISTEN
 
 **OpenCode 打不开**
 
-- 确认 `curl -I http://127.0.0.1:4096` 有响应
+- 确认 `curl -I http://127.0.0.1:49374` 有响应
 - 服务器部署时 `opencode_url` 不能填 `127.0.0.1`（那是浏览器自己的机器），要填隧道或反代后的地址
 - 第一次需要 `opencode pair` 的配对链接
 

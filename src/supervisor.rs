@@ -75,6 +75,15 @@ pub fn resolve_engine(configured: &str) -> Result<PathBuf, String> {
     {
         return Ok(path);
     }
+    if let Some(home) = dirs::home_dir() {
+        let nested = home
+            .join("AgentDeck")
+            .join("agentdeck")
+            .join(ENGINE_BINARY);
+        if nested.is_file() {
+            return Ok(nested);
+        }
+    }
     Err(format!(
         "找不到引擎可执行文件（没有在 {ENGINE_BINARY} 的常见安装路径里找到）。请在设置里填写完整路径。"
     ))

@@ -456,11 +456,15 @@ pub struct WorkspaceChanges {
     pub has_pr: bool,
 }
 
-async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let output = tokio::process::Command::new("git")
-        .args(args)
+async fn git(dir: &Path, args: &[&str], token: Option<&str>) -> Result<String, String> {
+    let mut cmd = tokio::process::Command::new("git");
+    cmd.args(args)
         .current_dir(dir)
-        .env("PATH", supervisor::child_path())
+        .env("PATH", supervisor::child_path());
+    if let Some(token) = token {
+        cmd.env("AGENTDECK_GITHUB_TOKEN", token);
+    }
+    let output = cmd
         .output()
         .await
         .map_err(|e| format!("无法运行 git：{e}"))?;
@@ -482,11 +486,11 @@ pub async fn workspace_changes(
     if !dir.is_dir() {
         return Err(format!("找不到该 issue 的工作区：{}", dir.display()));
     }
-    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"])
+    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"], None)
         .await?
         .trim()
         .to_string();
-    let status = git(&dir, &["status", "--porcelain"]).await?;
+    let status = git(&dir, &["status", "--porcelain"], None).await?;
     let files: Vec<String> = status
         .lines()
         .map(str::trim_end)
@@ -520,11 +524,11 @@ pub async fn commit_and_push(
     if !dir.is_dir() {
         return Err(format!("找不到该 issue 的工作区：{}", dir.display()));
     }
-    let status = git(&dir, &["status", "--porcelain"]).await?;
+    let status = git(&dir, &["status", "--porcelain"], token).await?;
     if status.trim().is_empty() {
         return Err("工作区没有改动，不需要提交".to_string());
     }
-    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"])
+    let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"], token)
         .await?
         .trim()
         .to_string();
@@ -532,16 +536,16 @@ pub async fn commit_and_push(
         return Err("工作区不在任何分支上，无法推送".to_string());
     }
 
-    git(&dir, &["add", "-A"]).await?;
+    git(&dir, &["add", "-A"], token).await?;
     let message = message.trim();
     let message = if message.is_empty() {
         format!("agentdeck(#{identifier}): 手动修改")
     } else {
         message.to_string()
     };
-    git(&dir, &["commit", "-m", &message]).await?;
-    git(&dir, &["push", "-u", "origin", "HEAD"]).await?;
-    let commit = git(&dir, &["rev-parse", "--short", "HEAD"])
+    git(&dir, &["commit", "-m", &message], token).await?;
+    git(&dir, &["push", "-u", "origin", "HEAD"], token).await?;
+    let commit = git(&dir, &["rev-parse", "--short", "HEAD"], token)
         .await?
         .trim()
         .to_string();

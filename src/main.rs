@@ -3,6 +3,7 @@ mod dingtalk;
 mod engine_api;
 mod issues;
 mod project_template;
+mod relay;
 mod state;
 mod supervisor;
 mod workspace;
@@ -10,8 +11,9 @@ mod workflow_edit;
 mod workflow_meta;
 
 use axum::{
-    extract::{Multipart, Path, Query, State as AxumState},
+    extract::{Multipart, Path, Query, Request, State as AxumState},
     http::StatusCode,
+    middleware::{self, Next},
     response::{
         sse::{Event, KeepAlive, Sse},
         IntoResponse, Json, Response,
@@ -19,6 +21,8 @@ use axum::{
     routing::{get, post, put},
     Router,
 };
+use base64::Engine as _;
+use std::sync::atomic::Ordering;
 use config::{AppConfig, Project};
 use project_template::NewProjectInput;
 use serde::{Deserialize, Serialize};
@@ -883,6 +887,39 @@ async fn test_dingtalk(AxumState(state): AxumState<AppState>) -> ApiResult<Strin
     Ok(Json("测试消息已发送，请查看钉钉群".to_string()))
 }
 
+async fn relay_info(AxumState(state): AxumState<AppState>) -> ApiResult<Value> {
+    let port = state.config.read().await.relay_port;
+    let running = state.relay_running.load(Ordering::SeqCst);
+    Ok(Json(json!({ "port": port, "running": running })))
+}
+
+async fn basic_auth(req: Request, next: Next, expected: Option<(String, String)>) -> Response {
+    let Some((user, password)) = expected else {
+        return next.run(req).await;
+    };
+    let header = req
+        .headers()
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("");
+    let ok = header
+        .strip_prefix("Basic ")
+        .and_then(|encoded| base64::engine::general_purpose::STANDARD.decode(encoded.trim()).ok())
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .map(|decoded| decoded == format!("{user}:{password}"))
+        .unwrap_or(false);
+    if ok {
+        next.run(req).await
+    } else {
+        (
+            StatusCode::UNAUTHORIZED,
+            [("WWW-Authenticate", "Basic realm=\"AgentDeck\"")],
+            "需要登录",
+        )
+            .into_response()
+    }
+}
+
 // ----------------------------------------------------------------- events
 
 async fn events(AxumState(state): AxumState<AppState>) -> impl IntoResponse {
@@ -908,12 +945,36 @@ async fn main() {
     let cfg = config::load();
     let state = AppState::new(cfg);
 
+    let relay_state = state.clone();
+    let relay_port = state.config.read().await.relay_port;
+    tokio::spawn(async move {
+        if let Err(e) = relay::start(relay_state, relay_port).await {
+            eprintln!("agentdeck-web: 本地通知转发启动失败: {e}");
+        }
+    });
+
+    let auto_state = state.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        let projects = auto_state.config.read().await.projects.clone();
+        for project in projects.into_iter().filter(|p| p.auto_start) {
+            if let Err(e) = supervisor::start(&auto_state, &project).await {
+                auto_state.push_log(
+                    &project.id,
+                    "system",
+                    format!("自动启动 {} 失败：{e}", project.name),
+                );
+            }
+        }
+    });
+
     let api = Router::new()
         .route("/config", get(get_config).put(put_config))
         .route("/home", get(home))
         .route("/engine", get(detect_engine))
         .route("/models", get(list_models))
         .route("/events", get(events))
+        .route("/relay", get(relay_info))
         .route("/dingtalk/test", post(test_dingtalk))
         .route("/projects/preview", post(preview_project))
         .route("/projects", post(create_project))
@@ -951,10 +1012,21 @@ async fn main() {
     let serve = ServeDir::new(&static_dir)
         .not_found_service(ServeFile::new(format!("{static_dir}/index.html")));
 
-    let app = Router::new()
+    let mut app = Router::new()
         .nest("/api", api)
         .fallback_service(serve)
         .layer(CorsLayer::permissive());
+
+    let auth = std::env::var("AGENTDECK_WEB_USER")
+        .ok()
+        .zip(std::env::var("AGENTDECK_WEB_PASSWORD").ok())
+        .filter(|(user, password)| !user.is_empty() && !password.is_empty());
+    if auth.is_some() {
+        app = app.layer(middleware::from_fn(move |req, next| {
+            let auth = auth.clone();
+            async move { basic_auth(req, next, auth).await }
+        }));
+    }
 
     let port: u16 = std::env::var("PORT")
         .ok()
