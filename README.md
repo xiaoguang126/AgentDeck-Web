@@ -63,6 +63,8 @@ cd frontend && npm run dev  # 5173，/api 代理到 8787
 - 修改 issue 状态标签、提交并推送 workspace 改动
 - 跳转 OpenCode Web（`opencode serve`）
 
+生成的 `WORKFLOW.md` 里，git 凭据和 `create-pr.sh` 会优先读取 `~/.config/github-apps/installation-token`（GitHub App 安装令牌，可由定时任务刷新），文件不存在时回退到环境变量 `AGENTDECK_GITHUB_TOKEN`。这样 App token 轮换不需要重启引擎。
+
 ## 已知限制
 
 - 没有内置登录鉴权，公网访问前必须在反向代理加认证（见 `docs/DEPLOY.md`）
