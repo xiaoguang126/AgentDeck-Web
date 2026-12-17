@@ -19,6 +19,8 @@ pub struct WorkflowMeta {
     pub terminal_states: Vec<String>,
     /// `agent.kind`, used to pick the CLI that drafts an issue.
     pub agent_kind: Option<String>,
+    /// `tracker.query_filter`, the label query the engine polls.
+    pub query_filter: Option<String>,
 }
 
 impl WorkflowMeta {
@@ -44,6 +46,55 @@ impl WorkflowMeta {
         }
         push("status:blocked");
         labels
+    }
+
+    /// Labels named by `tracker.query_filter` that are not state labels, such
+    /// as `platform:ios`. Issues created from the web UI carry them so the
+    /// project that owns this workflow picks the issue up.
+    pub fn extra_issue_labels(&self) -> Vec<String> {
+        let Some(query) = self.query_filter.as_deref() else {
+            return Vec::new();
+        };
+        let states = self.state_labels();
+        let mut out: Vec<String> = Vec::new();
+        let mut rest = query;
+        while let Some(pos) = rest.find("label:") {
+            rest = &rest[pos + "label:".len()..];
+            let value = if let Some(stripped) = rest.strip_prefix('"') {
+                match stripped.find('"') {
+                    Some(end) => {
+                        let value = &stripped[..end];
+                        rest = &stripped[end + 1..];
+                        value
+                    }
+                    None => stripped,
+                }
+            } else if let Some(stripped) = rest.strip_prefix('\'') {
+                match stripped.find('\'') {
+                    Some(end) => {
+                        let value = &stripped[..end];
+                        rest = &stripped[end + 1..];
+                        value
+                    }
+                    None => stripped,
+                }
+            } else {
+                let end = rest
+                    .find(|c: char| c.is_whitespace())
+                    .unwrap_or(rest.len());
+                let value = &rest[..end];
+                rest = &rest[end..];
+                value
+            };
+            let value = value.trim();
+            if !value.is_empty()
+                && !states.iter().any(|state| state == value)
+                && !out.iter().any(|existing| existing == value)
+            {
+                out.push(value.to_string());
+            }
+        }
+        out
     }
 }
 
@@ -119,6 +170,8 @@ pub fn parse(text: &str) -> WorkflowMeta {
                     }
                 } else if let Some(value) = trimmed.strip_prefix("handoff_state:") {
                     meta.handoff_state = Some(unquote(value));
+                } else if let Some(value) = trimmed.strip_prefix("query_filter:") {
+                    meta.query_filter = Some(unquote(value));
                 } else if trimmed == "active_states:" {
                     list_key = Some("active_states");
                 } else if trimmed == "terminal_states:" {
@@ -212,6 +265,19 @@ prompt
         assert!(labels.contains(&"status:review".to_string()));
         assert!(labels.contains(&"status:done".to_string()));
         assert!(labels.contains(&"status:blocked".to_string()));
+    }
+
+    #[test]
+    fn extra_issue_labels_come_from_query_filter() {
+        let text = WORKFLOW.replace(
+            "query_filter: 'is:open label:\"status:todo\"'",
+            "query_filter: 'is:open label:\"status:todo\" label:\"platform:ios\"'",
+        );
+        let meta = parse(&text);
+        assert_eq!(
+            meta.extra_issue_labels(),
+            vec!["platform:ios".to_string()]
+        );
     }
 
     #[test]

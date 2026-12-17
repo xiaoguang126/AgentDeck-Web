@@ -641,12 +641,19 @@ pub async fn create(
     repo: &str,
     base: &str,
     todo: &str,
+    extra_labels: &[String],
     issue: NewIssue<'_>,
 ) -> Result<CreatedIssue, String> {
     if issue.title.trim().is_empty() {
         return Err("标题不能为空".to_string());
     }
-    let labels = labels_for(issue.kind, todo);
+    let mut labels = labels_for(issue.kind, todo);
+    for extra in extra_labels {
+        let extra = extra.trim();
+        if !extra.is_empty() && !labels.iter().any(|label| label == extra) {
+            labels.push(extra.to_string());
+        }
+    }
     let client = client();
     for label in &labels {
         ensure_label(&client, token, repo, label).await?;

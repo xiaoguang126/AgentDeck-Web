@@ -764,12 +764,15 @@ async fn create_issue(
     let repo = issues::repo_for(&project)?;
     let base = issues::base_branch_for(&project);
     let todo = issues::todo_label_for(&project);
+    let extra_labels =
+        workflow_meta::read(std::path::Path::new(&project.workflow_path)).extra_issue_labels();
     Ok(Json(
         issues::create(
             &token,
             &repo,
             &base,
             &todo,
+            &extra_labels,
             issues::NewIssue {
                 title: &input.title,
                 body: &input.body,
