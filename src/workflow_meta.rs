@@ -59,6 +59,7 @@ impl WorkflowMeta {
         let mut out: Vec<String> = Vec::new();
         let mut rest = query;
         while let Some(pos) = rest.find("label:") {
+            let excluded = pos > 0 && rest[..pos].ends_with('-');
             rest = &rest[pos + "label:".len()..];
             let value = if let Some(stripped) = rest.strip_prefix('"') {
                 match stripped.find('"') {
@@ -87,7 +88,8 @@ impl WorkflowMeta {
                 value
             };
             let value = value.trim();
-            if !value.is_empty()
+            if !excluded
+                && !value.is_empty()
                 && !states.iter().any(|state| state == value)
                 && !out.iter().any(|existing| existing == value)
             {
@@ -271,7 +273,7 @@ prompt
     fn extra_issue_labels_come_from_query_filter() {
         let text = WORKFLOW.replace(
             "query_filter: 'is:open label:\"status:todo\"'",
-            "query_filter: 'is:open label:\"status:todo\" label:\"platform:ios\"'",
+            "query_filter: 'is:open label:\"status:todo\" label:\"platform:ios\" -label:\"wontfix\"'",
         );
         let meta = parse(&text);
         assert_eq!(
